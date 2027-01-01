@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ICQ Classic</title>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #141e18;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+    }
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: #1f2e25;
+      border: 2px solid #48b849;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .logo {
+      text-align: center;
+      font-size: 26px;
+      font-weight: bold;
+      color: #5ee65f;
+      margin-bottom: 12px;
+    }
+    input {
+      width: 100%;
+      padding: 9px 10px;
+      margin: 5px 0;
+      border-radius: 6px;
+      border: 1px solid #48b849;
+      background: #101713;
+      color: #fff;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 9px;
+      margin-top: 6px;
+      border: none;
+      border-radius: 6px;
+      background: #48b849;
+      color: #0b140d;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #5ee65f; }
+    button.secondary { background: #2f4538; color: #fff; }
+    button.video-btn { background: #0088cc; color: #fff; }
+    button.danger { background: #cc3333; color: #fff; }
+    .row { display: flex; gap: 6px; margin-top: 6px; }
+    .row input { margin: 0; flex: 1; }
+    .row button { width: auto; margin: 0; padding: 9px 12px; }
+    .error {
+      color: #ff5c5c;
+      font-size: 13px;
+      margin-top: 6px;
+      text-align: center;
+      min-height: 18px;
+    }
+    .hidden { display: none; }
+    .profile-box {
+      background: #101713;
+      border: 1px solid #48b849;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .uin { color: #5ee65f; font-weight: bold; font-size: 17px; }
+    .section-title {
+      font-size: 13px;
+      color: #5ee65f;
+      margin: 12px 0 4px;
+      font-weight: bold;
+    }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #16221b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 6px;
+      border: 1px solid #2f4538;
+      gap: 6px;
+    }
+    .item-info { overflow: hidden; }
+    .item-sub { font-size: 11px; color: #aaa; }
+    .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .item-actions button { width: auto; margin: 0; padding: 6px 8px; font-size: 12px; }
+    .chat-box {
+      background: #101713;
+      border: 1px solid #2f4538;
+      border-radius: 8px;
+      height: 220px;
+      overflow-y: auto;
+      padding: 8px;
+      margin: 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg {
+      background: #1f2e25;
+      padding: 6px 10px;
+      border-radius: 8px;
+      max-width: 85%;
+      align-self: flex-start;
+      font-size: 13px;
+      word-wrap: break-word;
+    }
+    .msg.me {
+      background: #2f6b32;
+      align-self: flex-end;
+    }
+    .msg-author { font-size: 10px; color: #9de89e; margin-bottom: 2px; }
+    video { width: 100%; border-radius: 8px; background: #000; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <div class="logo">🌼 ICQ Classic</div>
+
+  <!-- Экран входа -->
+  <div id="authScreen">
+    <input type="text" id="loginInput" placeholder="UIN номер или логин">
+    <input type="password" id="passInput" placeholder="Пароль">
+    <button onclick="login()">Войти</button>
+    <button class="secondary" onclick="register()">Получить случайный номер (Регистрация)</button>
+    <div id="errorMsg" class="error"></div>
+  </div>
+
+  <!-- Главный экран -->
+  <div id="mainScreen" class="hidden">
+    <div class="profile-box">
+      <div>Твой UIN: <span id="myUin" class="uin"></span></div>
+      <div style="font-size: 12px; color: #aaa;">Статус: ● В сети</div>
+    </div>
+
+    <!-- Поиск друзей -->
+    <div class="section-title">🔎 Найти / добавить друга:</div>
+    <div class="row">
+      <input type="text" id="friendUinInput" placeholder="Введи UIN (напр. 123-456-789)">
+      <button onclick="addFriend()">Найти</button>
+    </div>
+    <div id="friendStatus" style="font-size: 12px; color: #5ee65f; margin-top: 4px;"></div>
+
+    <!-- Контакты -->
+    <div class="section-title">👥 Друзья:</div>
+    <div id="contactsList"></div>
+
+    <!-- Группы -->
+    <div class="section-title">💬 Группы:</div>
+    <div class="row">
+      <input type="text" id="groupNameInput" placeholder="Название новой группы">
+      <button onclick="createGroup()">Создать</button>
+    </div>
+    <div class="row">
+      <input type="text" id="joinGroupInput" placeholder="Код группы (напр. GRP-1234)">
+      <button class="secondary" onclick="joinGroup()">Войти</button>
+    </div>
+    <div id="groupStatus" style="font-size: 12px; color: #5ee65f; margin-top: 4px;"></div>
+    <div id="groupsList"></div>
+
+    <button class="secondary" style="margin-top: 14px;" onclick="logout()">Выйти из аккаунта</button>
+  </div>
+
+  <!-- Экран чата -->
+  <div id="chatScreen" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <b id="chatTitle" style="color:#5ee65f;"></b>
+        <div id="chatSub" style="font-size:11px; color:#aaa;"></div>
+      </div>
+      <button class="video-btn" style="width:auto; margin:0; padding:6px 10px; font-size:12px;" onclick="startVideoCall(activeChatId, activeChatName)">📹 Звонок</button>
+    </div>
+    <div id="chatMessages" class="chat-box"></div>
+    <div class="row">
+      <input type="text" id="msgInput" placeholder="Напиши сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button onclick="sendMessage()">➤</button>
+    </div>
+    <button class="secondary" style="margin-top: 8px;" onclick="backToMain()">← Назад к списку</button>
+  </div>
+
+  <!-- Экран звонка -->
+  <div id="callScreen" class="hidden">
+    <div style="text-align: center; margin-bottom: 6px;">
+      Видеозвонок: <b id="callTarget" style="color: #5ee65f;"></b>
+    </div>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <button class="video-btn" onclick="openRealRoom()">Открыть реальный видеочат (Jitsi)</button>
+    <button class="danger" style="margin-top: 8px;" onclick="endCall()">Завершить</button>
+  </div>
+</div>
+
+<script>
+  let myUin = "";
+  let activeChatId = "";
+  let activeChatName = "";
+  let currentRoom = "";
+  let localStream = null;
+
+  const defaultContacts = [
+    { name: "Зефир-Тест", uin: "100-200-300" },
+    { name: "Друг (общая комната)", uin: "777-888-999" }
+  ];
+
+  function getData(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+    catch { return fallback; }
+  }
+  function setData(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+
+  function generateUIN() {
+    const p1 = Math.floor(100 + Math.random() * 900);
+    const p2 = Math.floor(100 + Math.random() * 900);
+    const p3 = Math.floor(100 + Math.random() * 900);
+    return `${p1}-${p2}-${p3}`;
+  }
+
+  function register() {
+    const pass = document.getElementById('passInput').value.trim();
+    const errorMsg = document.getElementById('errorMsg');
+    if (pass.length < 3) {
+      errorMsg.style.color = "#ff5c5c";
+      errorMsg.textContent = "Придумай пароль (минимум 3 символа)!";
+      return;
+    }
+    const newUin = generateUIN();
+    localStorage.setItem('icq_uin', newUin);
+    localStorage.setItem('icq_pass', pass);
+    document.getElementById('loginInput').value = newUin;
+    errorMsg.style.color = "#5ee65f";
+    errorMsg.textContent = `Твой новый номер: ${newUin}. Нажми «Войти»!`;
+  }
+
+  function login() {
+    const loginVal = document.getElementById('loginInput').value.trim();
+    const passVal = document.getElementById('passInput').value.trim();
+    const errorMsg = document.getElementById('errorMsg');
+    const savedUin = localStorage.getItem('icq_uin');
+    const savedPass = localStorage.getItem('icq_pass');
+    errorMsg.style.color = "#ff5c5c";
+
+    if (!loginVal || !passVal) {
+      errorMsg.textContent = "Введи логин и пароль!";
+      return;
+    }
+    if (loginVal === savedUin && passVal === savedPass) {
+      myUin = savedUin;
+      errorMsg.textContent = "";
+      document.getElementById('myUin').textContent = myUin;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('mainScreen').classList.remove('hidden');
+      renderLists();
+    } else {
+      errorMsg.textContent = "Неправильный логин или пароль!";
+    }
+  }
+
+  function logout() {
+    document.getElementById('mainScreen').classList.add('hidden');
+    document.getElementById('chatScreen').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('passInput').value = "";
+    document.getElementById('errorMsg').textContent = "";
+  }
+
+  function renderLists() {
+    const contacts = getData('icq_contacts', defaultContacts);
+    const cList = document.getElementById('contactsList');
+    cList.innerHTML = contacts.map(c => `
+      <div class="item">
+        <div class="item-info">
+          <div><b>${c.name}</b></div>
+          <div class="item-sub">UIN: ${c.uin}</div>
+        </div>
+        <div class="item-actions">
+          <button onclick="openChat('${c.uin}', '${c.name}', 'UIN: ${c.uin}')">💬 Чат</button>
+          <button class="video-btn" onclick="startVideoCall('${c.uin}', '${c.name}')">📹</button>
+        </div>
+      </div>
+    `).join('');
+
+    const groups = getData('icq_groups', []);
+    const gList = document.getElementById('groupsList');
+    if (groups.length === 0) {
+      gList.innerHTML = `<div style="font-size:12px; color:#888; margin-top:6px;">Пока нет групп. Создай свою или войди по коду!</div>`;
+    } else {
+      gList.innerHTML = groups.map(g => `
+        <div class="item">
+          <div class="item-info">
+            <div><b>${g.name}</b></div>
+            <div class="item-sub">Код: ${g.code}</div>
+          </div>
+          <div class="item-actions">
+            <button onclick="openChat('${g.code}', '${g.name}', 'Группа • Код: ${g.code}')">💬 Чат</button>
+            <button class="video-btn" onclick="startVideoCall('${g.code}', '${g.name}')">📹</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function addFriend() {
+    const uin = document.getElementById('friendUinInput').value.trim();
+    const status = document.getElementById('friendStatus');
+    if (!uin) {
+      status.style.color = "#ff5c5c";
+      status.textContent = "Введи UIN друга!";
+      return;
+    }
+    const contacts = getData('icq_contacts', defaultContacts);
+    if (contacts.some(c => c.uin === uin)) {
+      status.style.color = "#ffaa00";
+      status.textContent = "Этот друг уже в списке!";
+      return;
+    }
+    contacts.push({ name: "Друг " + uin.slice(0, 3), uin });
+    setData('icq_contacts', contacts);
+    document.getElementById('friendUinInput').value = "";
+    status.style.color = "#5ee65f";
+    status.textContent = `Друг ${uin} добавлен!`;
+    renderLists();
+  }
+
+  function createGroup() {
+    const name = document.getElementById('groupNameInput').value.trim() || "Новая группа";
+    const code = "GRP-" + Math.floor(1000 + Math.random() * 9000);
+    const groups = getData('icq_groups', []);
+    groups.push({ name, code });
+    setData('icq_groups', groups);
+    document.getElementById('groupNameInput').value = "";
+    const status = document.getElementById('groupStatus');
+    status.style.color = "#5ee65f";
+    status.textContent = `Группа «${name}» создана! Код для входа: ${code}`;
+    renderLists();
+  }
+
+  function joinGroup() {
+    const code = document.getElementById('joinGroupInput').value.trim().toUpperCase();
+    const status = document.getElementById('groupStatus');
+    if (!code) {
+      status.style.color = "#ff5c5c";
+      status.textContent = "Введи код группы!";
+      return;
+    }
+    const groups = getData('icq_groups', []);
+    if (groups.some(g => g.code === code)) {
+      status.style.color = "#ffaa00";
+      status.textContent = "Ты уже в этой группе!";
+      return;
+    }
+    groups.push({ name: "Группа " + code, code });
+    setData('icq_groups', groups);
+    document.getElementById('joinGroupInput').value = "";
+    status.style.color = "#5ee65f";
+    status.textContent = `Ты вошёл в группу ${code}!`;
+    renderLists();
+  }
+
+  function openChat(id, name, sub) {
+    activeChatId = id;
+    activeChatName = name;
+    document.getElementById('chatTitle').textContent = name;
+    document.getElementById('chatSub').textContent = sub;
+    document.getElementById('mainScreen').classList.add('hidden');
+    document.getElementById('chatScreen').classList.remove('hidden');
+    renderMessages();
+  }
+
+  function renderMessages() {
+    const msgs = getData('icq_chat_' + activeChatId, []);
+    const box = document.getElementById('chatMessages');
+    if (msgs.length === 0) {
+      box.innerHTML = `<div style="text-align:center; color:#777; font-size:12px; margin-top:20px;">Сообщений пока нет. Напиши первым!</div>`;
+    } else {
+      box.innerHTML = msgs.map(m => `
+        <div class="msg ${m.from === myUin ? 'me' : ''}">
+          <div class="msg-author">${m.from === myUin ? 'Ты' : m.from} • ${m.time}</div>
+          <div>${m.text}</div>
+        </div>
+      `).join('');
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const msgs = getData('icq_chat_' + activeChatId, []);
+    const now = new Date();
+    const time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    msgs.push({ from: myUin, text, time });
+    setData('icq_chat_' + activeChatId, msgs);
+    input.value = "";
+    renderMessages();
+  }
+
+  function backToMain() {
+    document.getElementById('chatScreen').classList.add('hidden');
+    document.getElementById('mainScreen').classList.remove('hidden');
+  }
+
+  async function startVideoCall(targetId, targetName) {
+    currentRoom = "ICQClassic_" + targetId.replace(/[^a-zA-Z0-9]/g, "");
+    document.getElementById('callTarget').textContent = targetName + " (" + targetId + ")";
+    document.getElementById('mainScreen').classList.add('hidden');
+    document.getElementById('chatScreen').classList.add('hidden');
+    document.getElementById('callScreen').classList.remove('hidden');
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      document.getElementById('localVideo').srcObject = localStream;
+    } catch (e) {}
+  }
+
+  function openRealRoom() {
+    window.open(`https://meet.jit.si/${currentRoom}`, '_blank');
+  }
+
+  function endCall() {
+    if (localStream) {
+      localStream.getTracks().forEach(track => track.stop());
+      localStream = null;
+    }
+    document.getElementById('callScreen').classList.add('hidden');
+    document.getElementById('mainScreen').classList.remove('hidden');
+  }
+</script>
+
+</body>
+</html>
